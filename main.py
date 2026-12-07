@@ -16,8 +16,8 @@ from telegram.ext import (
 load_dotenv()
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
-GROUP = "БИФ-24-01"
-API = "https://raspisanie.rusoil.net/origins"
+GROUP = os.getenv("SCHEDULE_GROUP", "").strip()
+API = os.getenv("SCHEDULE_API_URL", "").strip().rstrip("/")
 DAY_NAMES = {
     1: "Понедельник",
     2: "Вторник",
@@ -197,7 +197,7 @@ async def show_schedule(
         heading = f"📚 {'Следующая неделя' if view == 'nextweek' else 'Эта неделя'} · неделя {schedule_week}"
 
     await target.reply_text(
-        f"<b>{heading}</b>\n🎓 {GROUP} · {subgroup_label(selected_subgroup(context))}",
+        f"<b>{heading}</b>\n🎓 {escape(GROUP)} · {subgroup_label(selected_subgroup(context))}",
         parse_mode="HTML",
     )
 
@@ -219,7 +219,7 @@ async def show_schedule(
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await update.effective_message.reply_text(
-        f"👋 Привет! Я бот расписания группы <b>{GROUP}</b>.\n\n"
+        f"👋 Привет! Я бот расписания группы <b>{escape(GROUP)}</b>.\n\n"
         "Каждый раз загружаю актуальные данные с сайта.\n"
         "Команды: /today, /tomorrow, /thisweek, /nextweek, /day, /subgroup\n\n"
         "Выбери расписание или подгруппу:",
@@ -304,6 +304,8 @@ async def register_commands(application: Application) -> None:
 def main() -> None:
     if not BOT_TOKEN:
         raise SystemExit("Не задан BOT_TOKEN. Скопируй .env.example в .env и добавь токен бота.")
+    if not GROUP or not API:
+        raise SystemExit("Укажи SCHEDULE_GROUP и SCHEDULE_API_URL в .env.")
 
     application = Application.builder().token(BOT_TOKEN).post_init(register_commands).build()
     application.add_handler(CommandHandler("start", start))
